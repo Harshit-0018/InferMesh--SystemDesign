@@ -1,3 +1,4 @@
+import {embed} from './semantic.js'
 import cluster from 'node:cluster'
 import http from 'node:http'
 import {state,maintain} from './state.js'
@@ -94,13 +95,21 @@ async function handle(req,res){
     if(!list.length)return fail(400,'Unknown model')
     if(!await state('admit',{tenant,id,pid:process.pid,policy,replica}))return fail(429,'Minute quota reached')
     admitted=true
-    const cache=b.cache===true&&!b.stream
+    const semantic=b.cache==='semantic'
+    if(semantic&&(!env.EMBED_URL||!env.EMBED_MODEL||b.stream||b.messages.length!==1||b.messages[0].role!=='user'))return fail(status=400,'Semantic mode needs an embedding provider and one non-streamed user message')
+    const cache=(b.cache===true||semantic)&&!b.stream
+    let vector=null
+    const scope=createHash('sha256').update(JSON.stringify([tenant,policy,routes,demo,env.EMBED_MODEL,env.EMBED_URL])).digest('hex')
     const hash=createHash('sha256').update(JSON.stringify([tenant,policy,b.messages,routes,demo])).digest('hex')
     if(cache){
-      const hit=await state('hit',{hash})
+      let hit=await state('hit',{hash})
+      if(!hit&&semantic){
+        vector=await embed(b.messages[0].content)
+        if(vector)hit=await state('similar',{scope,vector})
+      }
       if(hit){
-        route.push('cache',hit.provider)
-        res.setHeader('X-Cache','HIT')
+        route.push(hit.similarity?'cache (semantic)':'cache',hit.provider)
+        res.setHeader('X-Cache',hit.similarity?'SEMANTIC':'HIT')
         return send(status=200,JSON.parse(hit.body))
       }
     }
@@ -129,7 +138,7 @@ async function handle(req,res){
           status=200
         }else{
           tokens=out.usage?.total_tokens||0
-          if(cache)await state('save',{hash,body:JSON.stringify(out),name})
+          if(cache)await state('save',{hash,body:JSON.stringify(out),name,scope,vector})
           send(status=200,out)
         }
         attempt.outcome='success'

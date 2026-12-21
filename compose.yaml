@@ -1,0 +1,37 @@
+x-gateway: &gateway
+  build: .
+  restart: unless-stopped
+  depends_on: [coordinator]
+  environment: &common
+    STATE_SECRET: ${STATE_SECRET:?Set a shared random STATE_SECRET}
+    STATE_URL: http://coordinator:9090
+    WORKERS: 1
+    PORT: 8080
+services:
+  coordinator:
+    build: .
+    command: ["node", "state.js"]
+    environment:
+      COORDINATOR: 1
+      STATE_SECRET: ${STATE_SECRET:?Set a shared random STATE_SECRET}
+      DAILY_UNITS: '{"sandbox":1000,"studio":200}'
+      RPM: 120
+    volumes: ["state:/data"]
+    restart: unless-stopped
+  east:
+    <<: *gateway
+    environment:
+      <<: *common
+      REPLICA: east
+  west:
+    <<: *gateway
+    environment:
+      <<: *common
+      REPLICA: west
+  ingress:
+    image: nginx:1.28-alpine
+    depends_on: [east, west]
+    ports: ["127.0.0.1:8080:80"]
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+volumes:
+  state:

@@ -67,3 +67,20 @@ test('HTTP adapter forwards only provider key, fails over on 429 and relays SSE'
  assert.deepEqual(requests,[['/busy','Bearer upstream','model-0'],['/ok','Bearer upstream','model-1']])
  assert.match(await (await chat(18303,{stream:true},'gateway')).text(),/DONE/)
 })
+test('semantic reuse is opt-in and scoped to tenant and routing policy',async t=>{
+ const fixture=http.createServer(async(req,res)=>{
+   let raw=''
+   for await(const chunk of req)raw+=chunk
+   const v=JSON.parse(raw).input.includes('moon')?[0,1]:[1,0]
+   res.end(JSON.stringify({data:[{embedding:v}]}))
+ })
+ fixture.listen(18306,'127.0.0.1')
+ t.after(()=>fixture.close())
+ await launch(t,18305,{EMBED_URL:base(18306),EMBED_MODEL:'fixture'})
+ const ask=(content,model='auto',key)=>chat(18305,{messages:[{role:'user',content}],cache:'semantic',model},key)
+ assert.equal((await ask('Capital of India?')).status,200)
+ assert.equal((await ask('India capital city?')).headers.get('x-cache'),'SEMANTIC')
+ assert.equal((await ask('India capital city?','economy')).headers.get('x-cache'),null)
+ assert.equal((await ask('India capital city?','auto','second-key')).headers.get('x-cache'),null)
+ assert.equal((await ask('moon')).headers.get('x-cache'),null)
+})

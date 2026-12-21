@@ -1,3 +1,4 @@
+import {nearest} from './semantic.js'
 import {DatabaseSync} from 'node:sqlite'
 import http from 'node:http'
 const env=process.env
@@ -11,6 +12,8 @@ if(!remote){
  create table if not exists events(id text primary key,tenant text,ts integer,pid integer,policy text,route text,status integer,ms integer,tokens integer);
  create index if not exists recent on events(tenant,ts);
  create table if not exists cache(k text primary key,expires integer,body text,provider text);
+ create table if not exists vectors(k text primary key references cache(k) on delete cascade,scope text,embedding text);
+ create index if not exists vectors_scope on vectors(scope);
  create table if not exists health(name text primary key,down integer default 0,failures integer default 0,until integer default 0);
  create table if not exists ledger(id text primary key references events(id) on delete cascade, replica text, units integer, attempts text, finalized int default 0);
  create table if not exists outbox(id text primary key, tenant text, units integer, tokens integer, day text);
@@ -61,7 +64,12 @@ const actions={
  }),
  metrics:({tenant})=>sql('select status,count(*) n from events where tenant=? group by status').all(tenant),
  hit:({hash})=>sql('select * from cache where k=? and expires>?').get(hash,Date.now())||null,
- save:({hash,body,name})=>sql('insert or replace into cache values(?,?,?,?)').run(hash,Date.now()+60000,body,name),
+ similar:({scope,vector})=>nearest(sql('select body,provider,embedding from vectors join cache using(k) where scope=? and expires>? order by expires desc limit 100').all(scope,Date.now()),vector),
+ save:({hash,body,name,scope,vector})=>atomic(()=>{
+   sql('insert or replace into cache values(?,?,?,?)').run(hash,Date.now()+60000,body,name)
+   if(vector)sql('insert or replace into vectors values(?,?,?)').run(hash,scope,JSON.stringify(vector))
+   return true
+ }),
  health:({name})=>health(name),
  fault:({name,down})=>sql('insert or replace into health values(?,?,0,0)').run(name,down?1:0),
  success:({name})=>sql('update health set failures=0,until=0 where name=?').run(name),
