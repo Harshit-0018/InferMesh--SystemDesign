@@ -1,6 +1,18 @@
 # InferMesh
 A Node.js gateway for text generation with streaming, provider failover and shared tenant budgets. Run it locally without an API key, or connect trusted OpenAI-compatible HTTP endpoints.
 
+**Start here** · [Connect Groq and Gemini](deploy/aws/README.md#1-local-providers) · [Deploy a private AWS demo](deploy/aws/README.md#2-mumbai-demo) · [Test report](TESTING.md)
+
+## Dashboard snapshots
+
+The gateway exported these two views from the same 48-request local simulation. Use **Save traffic view** and **Save failover view** in Request history, or run `npm run capture` to reproduce the experiment.
+
+![Gateway traffic with 48 completed requests and 9 cache hits](docs/screenshots/traffic.svg)
+
+![Request inspector showing Atlas failure and Birch success](docs/screenshots/failover.svg)
+
+[Browser capture workflow and output directory](docs/screenshots/README.md)
+
 ## A 60-second demo
 
 Send a prompt, pause Atlas and send again. Click the new request ID to see the failed attempt and the fallback to Birch. Resume Atlas, enable caching, then repeat a request. Compare the replica, latency and routing units on each row. Use Compare to estimate a thousand healthy requests without making any upstream calls.
@@ -29,7 +41,7 @@ Default mode runs two workers sharing a database on one host. The [Compose profi
 | Semantic matches and tenant boundaries | Controlled vectors from a local embedding fixture |
 | Dashboard | JavaScript syntax checked, browser test included in CI |
 | Compose, Prometheus and Kubernetes | YAML parsed, runtime validation pending |
-| Hosted models and AWS | No paid calls or provisioning |
+| Hosted models and AWS | Offline packaging checks only, no paid calls or provisioning |
 
 
 ## Start locally
@@ -39,7 +51,7 @@ Install Node.js 24. From the extracted folder run `npm start` and open http://lo
 2. Pause Atlas. Send again with Cache unchecked. Inspect the route through Birch. Three failed attempts open the circuit for 15 seconds. Resume resets it.
 3. Enable Cache and submit twice. The repeat skips upstream work. Switch to second-key and Connect to see a separate tenant. Return to demo-key for fault controls.
 4. Select Stream to see incremental delivery. No retries after response headers.
-5. Run `npm test` and `npm run bench` with ports 18182, 18183 and 18300–18307 free. Both launch their own simulation servers.
+5. Run `npm test` and `npm run bench` with ports 18182, 18183 and 18300–18307 and 18410–18411 free. Both launch their own simulation servers.
 6. Optional Docker build: `docker build -t infermesh .` then `docker run --rm -p 127.0.0.1:8080:8080 infermesh`.
 
 ## Contract

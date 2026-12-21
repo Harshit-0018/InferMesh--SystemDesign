@@ -13,6 +13,10 @@
     "configure": "node configure.js",
     "live": "node --env-file=.env.live server.js",
     "key": "node probe.js",
-    "probe": "node probe.js --send"
+    "probe": "node probe.js --send",
+    "stress": "node stress.js",
+    "capture": "node capture.js",
+    "aws:demo": "node deploy/aws/build.js simulation",
+    "aws:live": "node deploy/aws/build.js live"
   }
 }

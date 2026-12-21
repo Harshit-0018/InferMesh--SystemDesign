@@ -11,6 +11,11 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - name: Check AWS packaging and bootstrap
+        run: |
+          npm run aws:demo
+          npm run aws:live
+          python deploy/aws/validate.py
       - name: Check container replicas and dashboard
         shell: bash
         run: |
