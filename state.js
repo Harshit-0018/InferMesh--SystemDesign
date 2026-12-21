@@ -14,6 +14,7 @@ if(!remote){
  create table if not exists cache(k text primary key,expires integer,body text,provider text);
  create table if not exists vectors(k text primary key references cache(k) on delete cascade,scope text,embedding text);
  create index if not exists vectors_scope on vectors(scope);
+ create table if not exists credentials(digest text primary key,tenant text,expires integer,revoked integer default 0);
  create table if not exists health(name text primary key,down integer default 0,failures integer default 0,until integer default 0);
  create table if not exists ledger(id text primary key references events(id) on delete cascade, replica text, units integer, attempts text, finalized int default 0);
  create table if not exists outbox(id text primary key, tenant text, units integer, tokens integer, day text);
@@ -38,6 +39,9 @@ function health(name){
  return sql('select * from health where name=?').get(name)
 }
 const actions={
+ issue:({digest,tenant,expires})=>sql('insert into credentials(digest,tenant,expires) values(?,?,?)').run(digest,tenant,expires),
+ identify:({digest})=>sql('select tenant from credentials where digest=? and revoked=0 and expires>?').get(digest,Date.now())?.tenant||null,
+ revoke:({digest})=>sql('update credentials set revoked=1 where digest=?').run(digest).changes,
  ready:()=>sql('select 1 ok').get(),
  admit:({tenant,id,pid,policy,replica})=>atomic(()=>{
    const now=Date.now()

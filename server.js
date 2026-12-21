@@ -3,13 +3,13 @@ import cluster from 'node:cluster'
 import http from 'node:http'
 import {state,maintain} from './state.js'
 import {once} from 'node:events'
-import {randomUUID,createHash} from 'node:crypto'
+import {randomUUID,createHash,randomBytes} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
 const env=process.env, port=Number(env.PORT||8080), demo=!env.UPSTREAMS
 const routes=demo?[{name:'Atlas',price:3,ms:65},{name:'Birch',price:1,ms:145}]:JSON.parse(env.UPSTREAMS)
-const keys=JSON.parse(env.API_KEYS||'{"demo-key":"sandbox","second-key":"studio"}')
-if(!demo&&!env.API_KEYS) throw Error('Set API_KEYS for live mode')
+const keys=JSON.parse(env.API_KEYS||(!demo?'{}':'{"demo-key":"sandbox","second-key":"studio"}'))
+if(!demo&&!env.API_KEYS&&!env.ADMIN_TOKEN) throw Error('Set API_KEYS for live mode')
 for(const p of routes){
  if(!/^[a-zA-Z0-9_.-]+$/.test(p.name)||!Number.isFinite(p.price)||p.price<0||!Number.isFinite(p.ms)||p.ms<0||p.keyEnv&&!env[p.keyEnv])throw Error('Invalid provider or missing credential')
 }
@@ -59,8 +59,28 @@ async function handle(req,res){
   if(url==='/ready'){try{return send(200,await state('ready'))}catch{return fail(503,'Coordinator unavailable')}}
   if(url==='/health')return send(200,{pid:process.pid,mode:demo?'simulation':'live'})
   const key=req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-  if(!key||!Object.hasOwn(keys,key))return fail(401,'Invalid key')
-  const tenant=keys[key],ts=Date.now(),id=randomUUID()
+  const digestOf=k=>createHash('sha256').update(k).digest('hex')
+  if(!key)return fail(401,'Invalid key')
+  if(url==='/admin/keys'&&req.method==='POST'){
+    if(!env.ADMIN_TOKEN||key!==env.ADMIN_TOKEN)return fail(403,'Administrator required')
+    let raw=''
+    for await(const chunk of req){raw+=chunk;if(raw.length>2048)return fail(413,'Body too large')}
+    let body
+    try{body=JSON.parse(raw)}catch{return fail(400,'Invalid JSON')}
+    try{
+      if(typeof body?.revoke==='string')return send(200,{revoked:!!await state('revoke',{digest:body.revoke})})
+      if(typeof body?.tenant!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(body.tenant)||!Number.isInteger(body.days)||body.days<1||body.days>365)return fail(400,'Supply tenant and 1–365 days')
+      const secret='im_'+randomBytes(32).toString('hex'),digest=digestOf(secret),expires=Date.now()+body.days*86400000
+      await state('issue',{digest,tenant:body.tenant,expires})
+      return send(201,{key:secret,digest,expires})
+    }catch{return fail(503,'Key store unavailable')}
+  }
+  let tenant=Object.hasOwn(keys,key)?keys[key]:null
+  if(!tenant&&key.startsWith('im_')){
+    try{tenant=await state('identify',{digest:digestOf(key)})}catch{return fail(503,'Key store unavailable')}
+  }
+  if(!tenant)return fail(401,'Invalid key')
+  const ts=Date.now(),id=randomUUID()
   res.setHeader('X-Request-ID',id)
   const controller=new AbortController()
   res.on('close',()=>controller.abort())

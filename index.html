@@ -1,16 +1,32 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InferMesh · Traffic</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#f6f8fa;color:#182939;font:14px system-ui;max-width:1140px;padding:0 4%}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #dae1e6;font-size:20px;font-weight:700}i{background:#086957;color:white;padding:5px 10px;border-radius:9px;font-style:normal}h1{letter-spacing:-1px;font-size:32px;margin:32px 0 6px}p,small{color:#607183}section,article{background:white;border:1px solid #dee5ea;border-radius:14px;padding:20px;overflow:auto}section{margin:16px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}strong{display:block;font-size:27px;margin-top:8px}main{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}h2{font-size:17px;margin:0 0 18px}textarea,button,input,select{border:1px solid #d3dfe4;padding:10px;border-radius:8px;background:white;color:inherit;font:14px system-ui}textarea{width:100%;resize:vertical;margin-bottom:12px}button{cursor:pointer}button:hover{border-color:#0a8268}#run{background:#086957;color:white;padding:10px 20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f7f6;padding:14px;border-radius:8px;margin-bottom:0;color:#085c4c}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{padding:12px 9px;border-bottom:1px solid #edf1f4}th{color:#657689;font-size:12px}.provider{padding:16px 0;border-top:1px solid #eee}#mode{font-size:13px;color:#096953}@media(max-width:760px){main{display:block}.grid{grid-template-columns:1fr 1fr}article{padding:12px}}
+
+.meter{width:100%;accent-color:#086957;height:12px}dialog{border:1px solid #dde4ea;border-radius:18px;width:min(510px,94%);padding:26px;color:inherit}dialog::backdrop{background:#13233663}.trace{padding:12px;border-left:3px solid #08876c;background:#f0f8f6;margin:12px 0;border-radius:4px;line-height:1.7}#rows button{border:0;color:#086957;background:#edf6f3;font:13px monospace;padding:6px 9px}#trend{display:flex;align-items:end;gap:4px;height:72px;margin:15px 0;background:repeating-linear-gradient(#e7edf0 0 1px,transparent 1px 24px)}#trend span{background:#268e7e;flex:1;border-radius:3px 3px 0 0;max-width:22px}#trend .error{background:#c46938}#trend .hit{background:#7297d5}#usage{margin-top:16px}#usage h2{margin:0}.legend{font-size:12px;color:#627485}#prompt{resize:vertical}section{min-width:0}
 </style>
 <header><span><i>⋈</i> InferMesh</span><div class="row"><span id="mode"></span><input aria-label="API key" id="key" type="password" value="demo-key"><button id="connect">Connect</button></div></header>
 <h1>Gateway traffic</h1><p id="note">Latest 100 requests · updates every two seconds</p>
 <div class="grid" id="cards"></div>
 <main><section><h2>Playground</h2><textarea id="prompt" rows="3">Explain load balancing in one sentence.</textarea><div class="row"><select aria-label="Routing" id="policy"><option>auto</option><option>economy</option><option>fast</option></select><label><input type="checkbox" id="cache"> Cache</label><label><input type="checkbox" id="stream"> Stream</label><button id="run">Send ↗</button></div><pre id="output">Send a request to inspect its route.</pre></section>
 <section><h2>Provider health</h2><div id="providers"></div><p id="hint"></p></section></main>
-<section><h2>Request history</h2><table><thead><tr><th>Time</th><th>Request</th><th>Worker</th><th>Policy</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section id="usage"><div class="row"><h2>Request latency</h2><span class="legend">Oldest to newest · green for upstream, blue for cache, orange for errors</span></div><div id="trend"></div><div class="row"><span id="budget"></span><span id="tokens"></span></div><progress class="meter" id="meter" hidden></progress></section>
+<dialog id="details"><div class="row"><h2>Request inspector</h2><button onclick="this.closest('dialog').close()">Close</button></div><div id="record"></div></dialog>
+<section><h2>Request history</h2><table><thead><tr><th>Time</th><th>Request</th><th>Replica / PID</th><th>Policy</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="rows"></tbody></table></section>
 <script>
 const $=id=>document.getElementById(id)
 function el(tag,text){const v=document.createElement(tag);v.textContent=text;return v}
+function inspect(r){
+ const box=$('record')
+ box.replaceChildren(el('pre',r.id),el('p',r.route+' · '+r.ms+' ms · '+(r.units||0)+' units'))
+ for(const a of JSON.parse(r.attempts||'[]')){
+   const item=el('div',a.name+' · '+(a.outcome||'interrupted')+' · '+a.units+' units')
+   item.className='trace'
+   item.append(el('br',''),el('small','Started +'+a.start+' ms'+(a.firstByte==null?'':' · Provider response +'+a.firstByte+' ms')))
+   box.append(item)
+ }
+ box.append(el('p','Reported tokens: '+r.tokens+' (stream usage unavailable)'))
+ $('details').showModal()
+}
 let key=$('key').value
 async function api(path,body){
  const r=await fetch(path,{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},method:body?'POST':'GET',body:JSON.stringify(body)})
@@ -19,7 +35,24 @@ async function api(path,body){
 }
 async function refresh(){
  try{
- const {rows,providers,demo}=await (await api('/stats')).json()
+ const active=key
+ const {rows,providers,demo,budget,daily}=await (await api('/stats')).json()
+ if(active!==key)return
+ $('budget').textContent='Today (UTC) · '+budget.spent+' routing units'+(budget.limit==null?'':' of '+budget.limit)
+ $('meter').hidden=budget.limit==null
+ $('meter').max=budget.limit||1
+ $('meter').value=budget.spent
+ const today=daily.find(d=>d.day===new Date().toISOString().slice(0,10))
+ $('tokens').textContent=(today?.tokens||0)+' '+(demo?'simulated':'reported')+' tokens today'
+ const peak=Math.max(1,...rows.map(r=>r.ms))
+ $('trend').replaceChildren(...rows.slice(0,50).reverse().map(r=>{
+   const bar=el('span','')
+   bar.style.height=Math.max(4,100*r.ms/peak)+'%'
+   bar.className=r.status!==200?'error':r.route.startsWith('cache')?'hit':''
+   bar.title=r.route+' · '+r.ms+' ms'
+   return bar
+ }))
+ if(!rows.length)$('trend').textContent='Send a request to start the chart.'
  $('mode').textContent=demo?'● Simulation':'● Live providers'
  $('hint').textContent=demo?'Pause Atlas and send an uncached auto request to watch Birch take over. Replies and tokens are simulated.':'Routes use configured latency and cost estimates.'
  const times=rows.filter(r=>r.status===200).map(r=>r.ms).sort((a,b)=>a-b)
@@ -28,10 +61,14 @@ async function refresh(){
  const a=el('div',p.name+' · '+(p.down?'Paused':p.until>Date.now()?'Circuit open':'Available'));a.className='row provider'
  if(demo){const b=el('button',p.down?'Resume':'Pause');b.onclick=async()=>{try{await api('/fault',{name:p.name,down:!p.down});refresh()}catch(e){$('output').textContent=e.message}};a.append(b)}
  return a}))
- $('rows').replaceChildren(...rows.map(r=>{let tr=el('tr','');for(let v of [new Date(r.ts).toLocaleTimeString(),r.id.slice(0,8),r.pid,r.policy,r.route,r.status||'Pending',r.ms+' ms'])tr.append(el('td',v));return tr}))
- }catch(e){$('mode').textContent=e.message;for(let i of ['cards','providers','rows'])$(i).replaceChildren()}
+ $('rows').replaceChildren(...rows.map(r=>{let tr=el('tr','');for(let v of [new Date(r.ts).toLocaleTimeString(),r,(r.replica||'local')+' / '+r.pid,r.policy,r.route,r.status||'Pending',r.ms+' ms']){
+   const cell=el('td',v===r?'':v)
+   if(v===r){const link=el('button',r.id.slice(0,8));link.onclick=()=>inspect(r);cell.append(link)}
+   tr.append(cell)
+ }return tr}))
+ }catch(e){$('meter').hidden=true;$('mode').textContent=e.message;for(let i of ['cards','providers','rows','trend','budget','tokens','hint'])$(i).replaceChildren()}
 }
-$('connect').onclick=()=>{key=$('key').value;$('output').textContent='';refresh()}
+$('connect').onclick=()=>{$('details').close();key=$('key').value;$('output').textContent='';refresh()}
 $('stream').onchange=()=>{$('cache').disabled=$('stream').checked}
 $('run').onclick=async()=>{
  $('run').disabled=true

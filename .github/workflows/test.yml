@@ -11,3 +11,14 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - name: Check container replicas and dashboard
+        shell: bash
+        run: |
+          set -euo pipefail
+          export STATE_SECRET="$(openssl rand -hex 32)"
+          trap 'docker compose down -v' EXIT
+          docker compose up --build -d
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/ready
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          python browser_test.py
