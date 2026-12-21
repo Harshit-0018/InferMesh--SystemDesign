@@ -1,0 +1,49 @@
+name: Dashboard screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [screenshots.py, index.html, .github/workflows/screenshots.yml]
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          python screenshots.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+  publish:
+    needs: capture
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: dashboard
+          path: docs/screenshots
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/screenshots/{traffic,failover,mobile}.png
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh dashboard and failover screenshots from Chromium"
+          git push origin HEAD:main
