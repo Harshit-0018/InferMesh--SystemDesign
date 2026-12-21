@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [screenshots.py, index.html, .github/workflows/screenshots.yml]
+    paths: [screenshots.py, index.html, docs/screenshots/gallery.py, .github/workflows/screenshots.yml]
 permissions:
   contents: read
 jobs:
@@ -43,7 +43,8 @@ jobs:
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/screenshots/{traffic,failover,mobile}.png
+          python docs/screenshots/gallery.py
+          git add README.md docs/screenshots/{traffic,failover,mobile}.png
           git diff --cached --quiet && exit 0
           git commit -m "Refresh dashboard and failover screenshots from Chromium"
           git push origin HEAD:main
