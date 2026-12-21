@@ -8,12 +8,22 @@ import {randomUUID,createHash,randomBytes} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
 const env=process.env, port=Number(env.PORT||8080), demo=!env.UPSTREAMS
-const routes=demo?[{name:'Atlas',price:3,ms:65},{name:'Birch',price:1,ms:145}]:JSON.parse(env.UPSTREAMS)
-const keys=JSON.parse(env.API_KEYS||(!demo?'{}':'{"demo-key":"sandbox","second-key":"studio"}'))
+function configuration(name,fallback){
+ try{return JSON.parse(env[name]||fallback)}
+ catch{throw Error('Invalid JSON in '+name)}
+}
+const routes=demo?[{name:'Atlas',price:3,ms:65},{name:'Birch',price:1,ms:145}]:configuration('UPSTREAMS')
+const keys=configuration('API_KEYS',(!demo?'{}':'{"demo-key":"sandbox","second-key":"studio"}'))
 if(!demo&&!env.API_KEYS&&!env.ADMIN_TOKEN) throw Error('Set API_KEYS for live mode')
 if(!Array.isArray(routes)||!routes.length||new Set(routes.map(p=>p.name)).size!==routes.length)throw Error('Unique provider names required')
 for(const p of routes){
  if(typeof p.name!=='string'||['auto','fast','economy'].includes(p.name)||!/^[a-zA-Z0-9_.-]+$/.test(p.name)||!Number.isFinite(p.price)||p.price<0||!Number.isFinite(p.ms)||p.ms<0||p.keyEnv&&!env[p.keyEnv])throw Error('Invalid provider or missing credential')
+}
+if(!demo)for(const p of routes){
+ const endpoint=new URL(p.url)
+ if(endpoint.username||endpoint.password||endpoint.search||endpoint.hash||
+    (endpoint.protocol!=='https:'&&!(endpoint.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(endpoint.hostname))))throw Error('Use HTTPS or a loopback HTTP provider without inline credentials')
+ if(typeof p.model!=='string'||!p.model)throw Error('Missing model')
 }
 const replica=env.REPLICA||String(port)
 const ui=readFileSync(new URL('index.html',import.meta.url))
@@ -49,13 +59,16 @@ async function upstream(p,b,signal){
     return res.body
   }
   const data=await res.json()
-  if(!data.choices?.[0]?.message)throw Error()
+  if(typeof data?.choices?.[0]?.message?.content!=='string')throw Error()
   return data
 }
 
 async function handle(req,res){
   const send=(s,x)=>{res.writeHead(s,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(x))}
   const fail=(s,message)=>send(s,{error:{message}})
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Referrer-Policy','no-referrer')
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
   const url=req.url
   if(url==='/'){res.setHeader('Content-Type','text/html');return res.end(ui)}
   if(url==='/ready'){try{return send(200,await state('ready'))}catch{return fail(503,'Coordinator unavailable')}}
@@ -105,7 +118,7 @@ async function handle(req,res){
     let b
     try{b=JSON.parse(raw)}catch{return fail(400,'Invalid JSON')}
     if(url==='/fault'&&demo&&tenant==='sandbox'){
-      if(!routes.some(p=>p.name===b.name))return fail(400,'Unknown provider')
+      if(typeof b?.down!=='boolean'||!routes.some(p=>p.name===b.name))return fail(400,'Unknown provider')
       await state('fault',b)
       return send(200,{ok:true})
     }
@@ -151,15 +164,20 @@ async function handle(req,res){
       attempts.push(attempt)
       route.push(p.name)
       try{
+        if(controller.signal.aborted){status=499;return}
         if(h.down)throw Error()
         const out=await upstream(p,b,AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]))
         attempt.firstByte=Date.now()-ts
         res.setHeader('X-Provider',p.name)
         if(b.stream){
           res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'})
+          let tail=''
+          const decoder=new TextDecoder()
           for await(const chunk of out){
+            tail=(tail+(typeof chunk==='string'?chunk:decoder.decode(chunk,{stream:true}))).slice(-256)
             if(!res.write(chunk))await once(res,'drain',{signal:controller.signal})
           }
+          if(!/(?:^|\n)data:\s*\[DONE\]\s*$/.test(tail))throw Error('Incomplete upstream stream')
           res.end()
           status=200
         }else{

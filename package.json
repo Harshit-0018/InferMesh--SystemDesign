@@ -1,1 +1,18 @@
-{"name":"infermesh","version":"0.2.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"start":"node server.js","test":"node --test test.js distributed.test.js","bench":"node bench.js"}}
+{
+  "name": "infermesh",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test distributed.test.js hardening.test.js test.js",
+    "bench": "node bench.js",
+    "configure": "node configure.js",
+    "live": "node --env-file=.env.live server.js",
+    "key": "node probe.js",
+    "probe": "node probe.js --send"
+  }
+}
