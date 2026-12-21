@@ -1,3 +1,4 @@
+import {rank,compare} from './routing.js'
 import {embed} from './semantic.js'
 import cluster from 'node:cluster'
 import http from 'node:http'
@@ -10,8 +11,9 @@ const env=process.env, port=Number(env.PORT||8080), demo=!env.UPSTREAMS
 const routes=demo?[{name:'Atlas',price:3,ms:65},{name:'Birch',price:1,ms:145}]:JSON.parse(env.UPSTREAMS)
 const keys=JSON.parse(env.API_KEYS||(!demo?'{}':'{"demo-key":"sandbox","second-key":"studio"}'))
 if(!demo&&!env.API_KEYS&&!env.ADMIN_TOKEN) throw Error('Set API_KEYS for live mode')
+if(!Array.isArray(routes)||!routes.length||new Set(routes.map(p=>p.name)).size!==routes.length)throw Error('Unique provider names required')
 for(const p of routes){
- if(!/^[a-zA-Z0-9_.-]+$/.test(p.name)||!Number.isFinite(p.price)||p.price<0||!Number.isFinite(p.ms)||p.ms<0||p.keyEnv&&!env[p.keyEnv])throw Error('Invalid provider or missing credential')
+ if(typeof p.name!=='string'||['auto','fast','economy'].includes(p.name)||!/^[a-zA-Z0-9_.-]+$/.test(p.name)||!Number.isFinite(p.price)||p.price<0||!Number.isFinite(p.ms)||p.ms<0||p.keyEnv&&!env[p.keyEnv])throw Error('Invalid provider or missing credential')
 }
 const replica=env.REPLICA||String(port)
 const ui=readFileSync(new URL('index.html',import.meta.url))
@@ -107,11 +109,15 @@ async function handle(req,res){
       await state('fault',b)
       return send(200,{ok:true})
     }
+    if(url==='/compare'){
+      if(!Number.isSafeInteger(b?.count)||b.count<1||b.count>1000000)return fail(400,'Choose 1 to 1000000 requests')
+      return send(200,compare(routes,b.count))
+    }
     if(url!=='/v1/chat/completions')return fail(404,'Unknown endpoint')
     if(!Array.isArray(b?.messages)||!b.messages.length||!b.messages.every(m=>typeof m?.content==='string'&&['system','assistant','user'].includes(m.role))||('stream'in b&&typeof b.stream!=='boolean')||Object.keys(b).some(k=>!['model','messages','stream','cache'].includes(k)))return fail(400,'Expected model, text messages and optional stream/cache')
+    if(('model' in b&&typeof b.model!=='string')||('cache' in b&&![false,true,'semantic'].includes(b.cache)))return fail(400,'Invalid model or cache setting')
     const policy=b.model||'auto'
-    const score=p=>policy==='economy'?p.price:policy==='fast'?p.ms:p.ms+20*p.price
-    const list=routes.filter(p=>['fast','economy','auto'].includes(policy)||p.name===policy).sort((a,b)=>score(a)-score(b))
+    const list=rank(routes,policy)
     if(!list.length)return fail(400,'Unknown model')
     if(!await state('admit',{tenant,id,pid:process.pid,policy,replica}))return fail(429,'Minute quota reached')
     admitted=true

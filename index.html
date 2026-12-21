@@ -10,6 +10,7 @@
 <main><section><h2>Playground</h2><textarea id="prompt" rows="3">Explain load balancing in one sentence.</textarea><div class="row"><select aria-label="Routing" id="policy"><option>auto</option><option>economy</option><option>fast</option></select><label><input type="checkbox" id="cache"> Cache</label><label><input type="checkbox" id="stream"> Stream</label><button id="run">Send ↗</button></div><pre id="output">Send a request to inspect its route.</pre></section>
 <section><h2>Provider health</h2><div id="providers"></div><p id="hint"></p></section></main>
 <section id="usage"><div class="row"><h2>Request latency</h2><span class="legend">Oldest to newest · green for upstream, blue for cache, orange for errors</span></div><div id="trend"></div><div class="row"><span id="budget"></span><span id="tokens"></span></div><progress class="meter" id="meter" hidden></progress></section>
+<section><div class="row"><h2>Compare routing policies</h2><div class="row"><input id="count" aria-label="Request count" type="number" min="1" max="1000000" value="1000"><button id="compare">Compare</button></div></div><p>Estimate for uncached requests with healthy providers. No inference calls or charges.</p><div id="estimates" class="row"></div></section>
 <dialog id="details"><div class="row"><h2>Request inspector</h2><button onclick="this.closest('dialog').close()">Close</button></div><div id="record"></div></dialog>
 <section><h2>Request history</h2><table><thead><tr><th>Time</th><th>Request</th><th>Replica / PID</th><th>Policy</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="rows"></tbody></table></section>
 <script>
@@ -69,6 +70,12 @@ async function refresh(){
  }catch(e){$('meter').hidden=true;$('mode').textContent=e.message;for(let i of ['cards','providers','rows','trend','budget','tokens','hint'])$(i).replaceChildren()}
 }
 $('connect').onclick=()=>{$('details').close();key=$('key').value;$('output').textContent='';refresh()}
+$('compare').onclick=async()=>{
+ try{
+ const result=await (await api('/compare',{count:Number($('count').value)})).json()
+ $('estimates').replaceChildren(...result.map(x=>el('pre',x.policy+' → '+x.provider+' · '+x.units+' units · '+x.estimatedMs+' ms/req')))
+ }catch(e){$('estimates').textContent=e.message}
+}
 $('stream').onchange=()=>{$('cache').disabled=$('stream').checked}
 $('run').onclick=async()=>{
  $('run').disabled=true

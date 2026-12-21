@@ -10,6 +10,8 @@ test('gateway integration',async t=>{
  const call=(path,data,key='demo-key')=>fetch('http://127.0.0.1:18182'+path,{headers:{Authorization:'Bearer '+key,Connection:'close'},method:data?'POST':'GET',body:JSON.stringify(data)})
  const chat=(opts={},key)=>call('/v1/chat/completions',{model:'auto',messages:[{role:'user',content:'test'}],...opts},key)
  for(let i=0;i<60;i++){try{await call('/health');break}catch{await wait(50)}}
+ const estimates=await (await call("/compare",{count:100})).json()
+ assert.deepEqual(estimates.map(e=>e.units),[300,300,100])
  assert.equal((await chat({},'wrong')).status,401)
  assert.equal((await chat({messages:[]})).status,400)
  assert.equal((await chat({cache:true})).headers.get('x-provider'),'Atlas')
