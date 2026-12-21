@@ -33,5 +33,11 @@ services:
     depends_on: [east, west]
     ports: ["127.0.0.1:8080:80"]
     volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["monitoring"]
+    depends_on: [ingress]
+    ports: ["127.0.0.1:9091:9090"]
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
 volumes:
   state:
