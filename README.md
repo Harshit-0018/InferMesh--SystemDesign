@@ -1,6 +1,6 @@
 # InferMesh
 
-**One chat API for multiple AI providers, with shared quotas, streaming and automatic failover.**
+**I built this  as One chat API for multiple AI providers (real time) , with shared quotas, streaming and automatic failover.**
 
 When a model provider stops responding, should the client try again? What if a second provider would exceed the tenant's budget? What if half the answer has already streamed to the user? InferMesh makes those decisions in the gateway and records the route taken by each request.
 
