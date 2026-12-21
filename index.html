@@ -12,7 +12,7 @@
 <section id="usage"><div class="row"><h2>Request latency</h2><span class="legend">Oldest to newest · green for upstream, blue for cache, orange for errors</span></div><div id="trend"></div><div class="row"><span id="budget"></span><span id="tokens"></span></div><progress class="meter" id="meter" hidden></progress></section>
 <section><div class="row"><h2>Compare routing policies</h2><div class="row"><input id="count" aria-label="Request count" type="number" min="1" max="1000000" value="1000"><button id="compare">Compare</button></div></div><p>Estimate for uncached requests with healthy providers. No inference calls or charges.</p><div id="estimates" class="row"></div></section>
 <dialog id="details"><div class="row"><h2>Request inspector</h2><button onclick="this.closest('dialog').close()">Close</button></div><div id="record"></div></dialog>
-<section><h2>Request history</h2><table><thead><tr><th>Time</th><th>Request</th><th>Replica / PID</th><th>Policy</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section><div class="row"><h2>Request history</h2><div class="row"><button id="traffic">Save traffic view</button><button id="failover">Save failover view</button></div></div><table><thead><tr><th>Time</th><th>Request</th><th>Replica / PID</th><th>Policy</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="rows"></tbody></table></section>
 <script>
 const $=id=>document.getElementById(id)
 function el(tag,text){const v=document.createElement(tag);v.textContent=text;return v}
@@ -70,6 +70,16 @@ async function refresh(){
  }catch(e){$('meter').hidden=true;$('mode').textContent=e.message;for(let i of ['cards','providers','rows','trend','budget','tokens','hint'])$(i).replaceChildren()}
 }
 $('connect').onclick=()=>{$('details').close();key=$('key').value;$('output').textContent='';refresh()}
+for(const view of ['traffic','failover'])$(view).onclick=async()=>{
+ try{
+   const blob=await (await api('/'+view+'.svg')).blob()
+   const link=document.createElement('a')
+   link.download=view+'.svg'
+   link.href=URL.createObjectURL(blob)
+   link.click()
+   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ }catch(e){$('output').textContent=e.message}
+}
 $('compare').onclick=async()=>{
  try{
  const result=await (await api('/compare',{count:Number($('count').value)})).json()

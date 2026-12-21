@@ -101,3 +101,12 @@ test('errors, cancellation, privacy, cache, metrics and incomplete SSE',async t=
  assert.equal((await send('x'.repeat(65000))).status,413)
  assert.equal((await fetch(base+'/metrics')).status,401)
 })
+
+test('dashboard exports escape provider text and omit prompts',async()=>{
+ const {snapshot}=await import('./snapshot.js')
+ const row={id:'id',status:200,ms:100,units:4,policy:'auto',route:'a → b',input:'not-for-export',attempts:JSON.stringify([{name:'<script>',start:0,outcome:'failed'},{name:'ok',start:1,firstByte:100,outcome:'success'}])}
+ const result=snapshot([row],true,true)
+ assert.match(result,/&lt;script&gt;/)
+ assert.doesNotMatch(result,/not-for-export|<script>/)
+ assert.match(snapshot([row],true,false),/100 ms/)
+})

@@ -1,3 +1,4 @@
+import {snapshot} from './snapshot.js'
 import {rank,compare} from './routing.js'
 import {embed} from './semantic.js'
 import cluster from 'node:cluster'
@@ -103,6 +104,11 @@ async function handle(req,res){
   let admitted=false,route=[],tokens=0,status=500
   try{
     if(url==='/v1/models')return send(200,{object:'list',data:['auto','fast','economy',...routes.map(p=>p.name)].map(id=>({id,object:'model'}))})
+    if(url==='/traffic.svg'||url==='/failover.svg'){
+      const {rows}=await state('stats',{tenant,names:[]})
+      res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'"})
+      return res.end(snapshot(rows,demo,url==='/failover.svg'))
+    }
     if(url==='/stats'){
       const info=await state('stats',{tenant,names:routes.map(p=>p.name)})
       return send(200,{demo,...info,providers:info.providers.map((h,i)=>({...h,price:routes[i].price,ms:routes[i].ms}))})

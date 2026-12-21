@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" font-family="DejaVu Sans,Arial,sans-serif"><title>InferMesh · Provider failover</title>
+<rect x="0" y="0" width="1120" height="540" rx="20" fill="#f0f5f6"/>
+<rect x="38" y="28" width="38" height="38" rx="10" fill="#06795e"/>
+<path d="M47 39 L67 55 M47 55 L67 39 M47 39 V55 M67 39 V55" fill="none" stroke="white" stroke-width="2.8"/>
+<text x="88" y="54" font-size="23" font-weight="700" fill="#162f39">InferMesh</text>
+<text x="236" y="53" font-size="20" font-weight="500" fill="#516b76">/   Provider failover</text>
+<rect x="884" y="28" width="198" height="36" rx="18" fill="#d9eee7"/>
+<text x="910" y="52" font-size="16" font-weight="700" fill="#06795e">●   Simulation</text>
+<text x="40" y="123" font-size="30" font-weight="700" fill="#162f39">Request 53c8ea43</text>
+<text x="40" y="159" font-size="18" font-weight="500" fill="#516b76">Policy  auto     /     147 ms total     /     4 routing units</text>
+<rect x="894" y="100" width="188" height="48" rx="12" fill="#d9eee7"/>
+<text x="914" y="131" font-size="18" font-weight="700" fill="#06795e">HTTP 200   ·   OK</text>
+<rect x="38" y="186" width="1044" height="86" rx="12" fill="white"/>
+<rect x="60" y="206" width="46" height="46" rx="12" fill="#fff0e7"/>
+<text x="72" y="236" font-size="18" font-weight="700" fill="#a74d1e">01</text>
+<text x="130" y="237" font-size="22" font-weight="700" fill="#162f39">Atlas</text>
+<text x="458" y="235" font-size="17" font-weight="500" fill="#516b76">Start +1 ms</text>
+<text x="654" y="235" font-size="17" font-weight="500" fill="#516b76">No response</text>
+<text x="924" y="236" font-size="18" font-weight="700" fill="#a74d1e">Failed</text>
+<rect x="38" y="284" width="1044" height="86" rx="12" fill="white"/>
+<rect x="60" y="304" width="46" height="46" rx="12" fill="#e0f3ec"/>
+<text x="72" y="334" font-size="18" font-weight="700" fill="#06795e">02</text>
+<text x="130" y="335" font-size="22" font-weight="700" fill="#162f39">Birch</text>
+<text x="458" y="333" font-size="17" font-weight="500" fill="#516b76">Start +1 ms</text>
+<text x="654" y="333" font-size="17" font-weight="500" fill="#516b76">Response +147 ms</text>
+<text x="924" y="334" font-size="18" font-weight="700" fill="#06795e">Succeeded</text>
+<text x="40" y="508" font-size="18" font-weight="700" fill="#06795e">Completed through Birch after 1 failed attempt(s).</text>
+</svg>

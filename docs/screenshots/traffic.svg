@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" font-family="DejaVu Sans,Arial,sans-serif"><title>InferMesh · Gateway traffic</title>
+<rect x="0" y="0" width="1120" height="540" rx="20" fill="#f0f5f6"/>
+<rect x="38" y="28" width="38" height="38" rx="10" fill="#06795e"/>
+<path d="M47 39 L67 55 M47 55 L67 39 M47 39 V55 M67 39 V55" fill="none" stroke="white" stroke-width="2.8"/>
+<text x="88" y="54" font-size="23" font-weight="700" fill="#162f39">InferMesh</text>
+<text x="236" y="53" font-size="20" font-weight="500" fill="#516b76">/   Gateway traffic</text>
+<rect x="884" y="28" width="198" height="36" rx="18" fill="#d9eee7"/>
+<text x="910" y="52" font-size="16" font-weight="700" fill="#06795e">●   Simulation</text>
+<rect x="38" y="94" width="252" height="114" rx="12" fill="white"/>
+<text x="58" y="130" font-size="17" font-weight="500" fill="#516b76">Requests</text>
+<text x="58" y="181" font-size="34" font-weight="700" fill="#162f39">48</text>
+<rect x="302" y="94" width="252" height="114" rx="12" fill="white"/>
+<text x="322" y="130" font-size="17" font-weight="500" fill="#516b76">Successful</text>
+<text x="322" y="181" font-size="34" font-weight="700" fill="#162f39">48</text>
+<rect x="566" y="94" width="252" height="114" rx="12" fill="white"/>
+<text x="586" y="130" font-size="17" font-weight="500" fill="#516b76">P95 latency</text>
+<text x="586" y="181" font-size="34" font-weight="700" fill="#162f39">147 ms</text>
+<rect x="830" y="94" width="252" height="114" rx="12" fill="white"/>
+<text x="850" y="130" font-size="17" font-weight="500" fill="#516b76">Cache hits</text>
+<text x="850" y="181" font-size="34" font-weight="700" fill="#162f39">9</text>
+<rect x="38" y="228" width="1044" height="280" rx="12" fill="white"/>
+<text x="60" y="268" font-size="21" font-weight="700" fill="#162f39">Request latency</text>
+<text x="646" y="267" font-size="16" font-weight="500" fill="#06795e">● Upstream</text>
+<text x="800" y="267" font-size="16" font-weight="500" fill="#4072bc">● Cache</text>
+<text x="930" y="267" font-size="16" font-weight="500" fill="#a74d1e">● Error</text>
+<text x="60" y="314" font-size="13" font-weight="500" fill="#516b76">151 ms</text>
+<rect x="147" y="309" width="905" height="1" rx="0" fill="#dee7eb"/>
+<text x="60" y="359" font-size="13" font-weight="500" fill="#516b76">101 ms</text>
+<rect x="147" y="354" width="905" height="1" rx="0" fill="#dee7eb"/>
+<text x="60" y="404" font-size="13" font-weight="500" fill="#516b76">50 ms</text>
+<rect x="147" y="399" width="905" height="1" rx="0" fill="#dee7eb"/>
+<text x="60" y="449" font-size="13" font-weight="500" fill="#516b76">0 ms</text>
+<rect x="147" y="444" width="905" height="1" rx="0" fill="#dee7eb"/>
+<rect x="148" y="309" width="14" height="135" rx="3" fill="#06795e"/>
+<rect x="166.85" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="185.7" y="381.4172185430464" width="14" height="62.58278145695364" rx="3" fill="#06795e"/>
+<rect x="204.55" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="223.4" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="242.25" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="261.1" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="279.95000000000005" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="298.8" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="317.65" y="313.4701986754967" width="14" height="130.52980132450332" rx="3" fill="#06795e"/>
+<rect x="336.5" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="355.35" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="374.20000000000005" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="393.05" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="411.90000000000003" y="383.20529801324506" width="14" height="60.79470198675497" rx="3" fill="#06795e"/>
+<rect x="430.75" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="449.6" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="468.45000000000005" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="487.3" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="506.15000000000003" y="383.20529801324506" width="14" height="60.79470198675497" rx="3" fill="#06795e"/>
+<rect x="525" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="543.85" y="313.4701986754967" width="14" height="130.52980132450332" rx="3" fill="#06795e"/>
+<rect x="562.7" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="581.55" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="600.4000000000001" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="619.25" y="384.99337748344374" width="14" height="59.00662251655629" rx="3" fill="#06795e"/>
+<rect x="638.1" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="656.95" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="675.8000000000001" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="694.6500000000001" y="384.99337748344374" width="14" height="59.00662251655629" rx="3" fill="#06795e"/>
+<rect x="713.5" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="732.35" y="384.99337748344374" width="14" height="59.00662251655629" rx="3" fill="#06795e"/>
+<rect x="751.2" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="770.0500000000001" y="313.4701986754967" width="14" height="130.52980132450332" rx="3" fill="#06795e"/>
+<rect x="788.9000000000001" y="384.99337748344374" width="14" height="59.00662251655629" rx="3" fill="#06795e"/>
+<rect x="807.75" y="384.0993377483444" width="14" height="59.900662251655625" rx="3" fill="#06795e"/>
+<rect x="826.6" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="845.45" y="384.99337748344374" width="14" height="59.00662251655629" rx="3" fill="#06795e"/>
+<rect x="864.3000000000001" y="383.20529801324506" width="14" height="60.79470198675497" rx="3" fill="#06795e"/>
+<rect x="883.1500000000001" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="902" y="440" width="14" height="4" rx="3" fill="#4072bc"/>
+<rect x="920.85" y="383.20529801324506" width="14" height="60.79470198675497" rx="3" fill="#06795e"/>
+<rect x="939.7" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="958.5500000000001" y="384.99337748344374" width="14" height="59.00662251655629" rx="3" fill="#06795e"/>
+<rect x="977.4000000000001" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="996.2500000000001" y="314.36423841059604" width="14" height="129.63576158940398" rx="3" fill="#06795e"/>
+<rect x="1015.1" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<rect x="1033.95" y="312.57615894039736" width="14" height="131.42384105960264" rx="3" fill="#06795e"/>
+<text x="60" y="485" font-size="15" font-weight="500" fill="#516b76">Last 48 completed requests   ·   oldest to newest</text>
+</svg>
