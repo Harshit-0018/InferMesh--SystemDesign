@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InferMesh · Traffic</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f6f8fa;color:#182939;font:14px system-ui;max-width:1140px;padding:0 4%}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:22px 0;border-bottom:1px solid #dae1e6;font-size:20px;font-weight:700}i{background:#086957;color:white;padding:5px 10px;border-radius:9px;font-style:normal}h1{letter-spacing:-1px;font-size:32px;margin:32px 0 6px}p,small{color:#607183}section,article{background:white;border:1px solid #dee5ea;border-radius:14px;padding:20px;overflow:auto}section{margin:16px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}strong{display:block;font-size:27px;margin-top:8px}main{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}h2{font-size:17px;margin:0 0 18px}textarea,button,input,select{border:1px solid #d3dfe4;padding:10px;border-radius:8px;background:white;color:inherit;font:14px system-ui}textarea{width:100%;resize:vertical;margin-bottom:12px}button{cursor:pointer}button:hover{border-color:#0a8268}#run{background:#086957;color:white;padding:10px 20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f7f6;padding:14px;border-radius:8px;margin-bottom:0;color:#085c4c}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{padding:12px 9px;border-bottom:1px solid #edf1f4}th{color:#657689;font-size:12px}.provider{padding:16px 0;border-top:1px solid #eee}#mode{font-size:13px;color:#096953}@media(max-width:760px){main{display:block}.grid{grid-template-columns:1fr 1fr}article{padding:12px}}
+</style>
+<header><span><i>⋈</i> InferMesh</span><div class="row"><span id="mode"></span><input aria-label="API key" id="key" type="password" value="demo-key"><button id="connect">Connect</button></div></header>
+<h1>Gateway traffic</h1><p id="note">Latest 100 requests · updates every two seconds</p>
+<div class="grid" id="cards"></div>
+<main><section><h2>Playground</h2><textarea id="prompt" rows="3">Explain load balancing in one sentence.</textarea><div class="row"><select aria-label="Routing" id="policy"><option>auto</option><option>economy</option><option>fast</option></select><label><input type="checkbox" id="cache"> Cache</label><label><input type="checkbox" id="stream"> Stream</label><button id="run">Send ↗</button></div><pre id="output">Send a request to inspect its route.</pre></section>
+<section><h2>Provider health</h2><div id="providers"></div><p id="hint"></p></section></main>
+<section><h2>Request history</h2><table><thead><tr><th>Time</th><th>Request</th><th>Worker</th><th>Policy</th><th>Route</th><th>Status</th><th>Duration</th></tr></thead><tbody id="rows"></tbody></table></section>
+<script>
+const $=id=>document.getElementById(id)
+function el(tag,text){const v=document.createElement(tag);v.textContent=text;return v}
+let key=$('key').value
+async function api(path,body){
+ const r=await fetch(path,{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},method:body?'POST':'GET',body:JSON.stringify(body)})
+ if(!r.ok)throw Error((await r.json()).error.message)
+ return r
+}
+async function refresh(){
+ try{
+ const {rows,providers,demo}=await (await api('/stats')).json()
+ $('mode').textContent=demo?'● Simulation':'● Live providers'
+ $('hint').textContent=demo?'Pause Atlas and send an uncached auto request to watch Birch take over. Replies and tokens are simulated.':'Routes use configured latency and cost estimates.'
+ const times=rows.filter(r=>r.status===200).map(r=>r.ms).sort((a,b)=>a-b)
+ $('cards').replaceChildren(...Object.entries({'Requests':rows.length,'Successful':times.length,'P95 latency':times.length?times[Math.ceil(times.length*.95)-1]+' ms':'—','Cache hits':rows.filter(r=>r.route.startsWith('cache')).length}).map(([k,v])=>{let a=el('article',k);a.append(el('strong',v));return a}))
+ $('providers').replaceChildren(...providers.map(p=>{
+ const a=el('div',p.name+' · '+(p.down?'Paused':p.until>Date.now()?'Circuit open':'Available'));a.className='row provider'
+ if(demo){const b=el('button',p.down?'Resume':'Pause');b.onclick=async()=>{try{await api('/fault',{name:p.name,down:!p.down});refresh()}catch(e){$('output').textContent=e.message}};a.append(b)}
+ return a}))
+ $('rows').replaceChildren(...rows.map(r=>{let tr=el('tr','');for(let v of [new Date(r.ts).toLocaleTimeString(),r.id.slice(0,8),r.pid,r.policy,r.route,r.status||'Pending',r.ms+' ms'])tr.append(el('td',v));return tr}))
+ }catch(e){$('mode').textContent=e.message;for(let i of ['cards','providers','rows'])$(i).replaceChildren()}
+}
+$('connect').onclick=()=>{key=$('key').value;$('output').textContent='';refresh()}
+$('stream').onchange=()=>{$('cache').disabled=$('stream').checked}
+$('run').onclick=async()=>{
+ $('run').disabled=true
+ try{
+ const stream=$('stream').checked
+ const r=await api('/v1/chat/completions',{model:$('policy').value,messages:[{role:'user',content:$('prompt').value}],cache:$('cache').checked,stream})
+ if(!stream)$('output').textContent=(await r.json()).choices[0].message.content
+ else{
+ $('output').textContent=''
+ let buf=''
+ for await(const part of r.body.pipeThrough(new TextDecoderStream())){
+ const lines=(buf+part).split('\n');buf=lines.pop()
+ for(const line of lines)if(line.startsWith('data:')&&!line.includes('[DONE]'))$('output').textContent+=JSON.parse(line.slice(5)).choices[0]?.delta?.content||''
+ }}
+ }catch(e){$('output').textContent=e.message}finally{$('run').disabled=false;refresh()}
+}
+refresh();setInterval(refresh,2000)
+</script></html>
