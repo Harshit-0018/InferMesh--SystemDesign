@@ -1,0 +1,23 @@
+digraph Kafka {
+ graph [label="06    /    KAFKA DESIGN     •     At-least-once usage delivery",labelloc=t,labeljust=l]
+ gateway [label="Gateway settlement\nRequest ID + usage",fillcolor="#12314b",fontcolor=white]
+ subgraph cluster_tx {
+  label="";color="#bfcedb";style=rounded
+  final [label="PostgreSQL · finalize ledger once",fillcolor="#fff0d5"]
+  outbox [label="Insert event in same transaction",fillcolor="#fff0d5"]
+  final -> outbox
+ }
+ gateway -> final
+ relay [label="Outbox relay\nMark published after broker ACK"]
+ topic [label="Kafka  ·  inference.usage.v1\nPartition key = tenant ID",fillcolor="#d9f4ed"]
+ outbox -> relay -> topic
+ usage [label="Usage consumer\nDeduplicate + update totals"]
+ alert [label="Alert consumer\nDeduplicate notification"]
+ metrics [label="Analytics consumer\nLatency and route counts"]
+ topic -> {usage alert metrics}
+ failed [label="Bounded retries\nThen dead-letter topic",fillcolor="#fde7de"]
+ {usage alert metrics} -> failed [style=dashed]
+ replay [label="Operator replay\nPreserve the original event ID"]
+ failed -> replay
+ replay -> topic [style=dashed,constraint=false]
+}

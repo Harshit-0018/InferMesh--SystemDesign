@@ -1,0 +1,21 @@
+digraph Platform {
+ graph [label="04    /    SCALE DESIGN     •     Independent compute, storage and consumers",labelloc=t,labeljust=l]
+ client [label="Client SDKs and dashboard",fillcolor="#12314b",fontcolor=white]
+ lb [label="TLS load balancer\nAdmission and readiness checks"]
+ api [label="Stateless gateway replicas\nPolicy, routing and streaming",fillcolor="#d9f4ed"]
+ client -> lb -> api
+ redis [label="Redis\nRate windows, short cache, circuits",fillcolor="#fde7de"]
+ pg [label="PostgreSQL\nBudgets, request ledger, outbox",fillcolor="#fff0d5",shape=cylinder]
+ provider [label="Provider pool\nHosted and local inference",fillcolor="#e3eafb"]
+ api -> redis [label="  hot state"]
+ api -> pg [label="  reserve / finalize"]
+ api -> provider [label="  JSON or SSE"]
+ vectors [label="pgvector\nScoped embedding search"]
+ pg -> vectors [style=dashed,label="  optional"]
+ kafka [label="Outbox relay → Kafka\nUsage events by tenant",fillcolor="#d9f4ed"]
+ pg -> kafka [label="  committed events"]
+ usage [label="Usage rollups"]
+ alerts [label="Budget notifications"]
+ analytics [label="Operational analytics"]
+ kafka -> {usage alerts analytics}
+}

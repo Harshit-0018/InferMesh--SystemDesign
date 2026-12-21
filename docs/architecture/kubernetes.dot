@@ -1,0 +1,18 @@
+digraph Kubernetes {
+ graph [label="09    /    KUBERNETES     •     Local cluster template",labelloc=t,labeljust=l]
+ client [label="In-cluster client",fillcolor="#12314b",fontcolor=white]
+ svc [label="mesh-api Service\nClusterIP · 8080"]
+ pods [label="Gateway deployment\n2–5 pods · one worker each",fillcolor="#d9f4ed"]
+ hpa [label="Horizontal Pod Autoscaler\nCPU target 70%"]
+ metrics [label="Metrics Server\nCPU samples"]
+ client -> svc -> pods
+ metrics -> hpa -> pods [style=dashed]
+ state [label="mesh-state Service\nClusterIP · 9090"]
+ owner [label="Coordinator deployment\nOne replica · Recreate",fillcolor="#d9f4ed"]
+ disk [label="1 GiB claim\nReadWriteOnce",shape=cylinder,fillcolor="#fff0d5"]
+ pods -> state -> owner -> disk
+ secret [label="mesh-auth Secret\nSTATE_SECRET",fillcolor="#e3eafb"]
+ {rank=same;secret;state}
+ secret -> pods [style=dashed]
+ secret -> owner [style=dashed]
+}

@@ -1,0 +1,29 @@
+digraph Backend {
+  graph [label="02    /    BACKEND     •     One chat request",labelloc=t,labeljust=l]
+  a [label="server.js\nResolve tenant and validate input",fillcolor="#12314b",fontcolor=white]
+  b [label="routing.js\nRank eligible providers"]
+  c [label="state.js  ·  admit\nCount window + create pending row",fillcolor="#d9f4ed"]
+  d [label="Cache lookup\nExact first, optional semantic match"]
+  e [label="Check circuit and reserve units\nUp to three candidates",fillcolor="#fff0d5"]
+  f [label="Provider adapter\n30 s deadline per attempt"]
+  g [label="Return JSON or stream SSE\nNo failover after headers",fillcolor="#d9f4ed"]
+  h [label="state.js  ·  finish\nFinalize attempts and enqueue usage"]
+  reject [label="401 / 400\nInvalid key or body",fillcolor="#fde7de"]
+  limit [label="429\nWindow full",fillcolor="#fde7de"]
+  err [label="429 / 502 / 503\nNo usable result",fillcolor="#fde7de"]
+  a -> b -> c -> d
+  {rank=same; a; reject}
+  {rank=same; c; limit}
+  {rank=same; f; err}
+  a -> reject
+  c -> limit
+  d -> e [label="  miss or bypass"]
+  d -> g [label="  hit · no attempt",color="#0c896e"]
+  e -> f [label="  reserved"]
+  f -> e [label="  retry",style=dashed]
+  f -> g [label="  success"]
+  e -> err [label="  exhausted"]
+  f -> err [label="  rejected"]
+  g -> h
+  err -> h [style=dashed]
+}

@@ -1,0 +1,28 @@
+digraph AWS {
+  graph [label="03    /    AWS     •     Private access to the Mumbai EC2 demo",labelloc=t,labeljust=l]
+  subgraph cluster_laptop {
+    label="Developer workstation";color="#bfcedb";style=rounded
+    browser [label="Browser / API client\n127.0.0.1:8080",fillcolor="#12314b",fontcolor=white]
+    cli [label="AWS CLI + Session Manager plugin\nAWS-StartPortForwardingSession",fillcolor="#d9f4ed"]
+    browser -> cli [label="  local connection"]
+  }
+  package [label="Local template builder\nRuntime archive + boot script"]
+  cfn [label="CloudFormation\nIAM role, instance profile, security group",fillcolor="#fff0d5"]
+  package -> cfn [label="  upload JSON"]
+  ssm [label="AWS Systems Manager\nSession Manager channels",fillcolor="#d9f4ed"]
+  cli -> ssm [label="  authenticated session"]
+  subgraph cluster_ec2 {
+    label="";color="#bfcedb";style=rounded
+    agent [label="SSM Agent · Amazon Linux 2023\nOutbound 443 · no inbound rules"]
+    app [label="t3.micro · Docker on loopback\nInferMesh  ·  two workers",fillcolor="#d9f4ed"]
+    disk [label="Encrypted gp3  ·  10 GiB\nSQLite in Docker volume",shape=cylinder,fillcolor="#fff0d5"]
+    agent -> app [label="  forward to :8080"]
+    app -> disk
+  }
+  cfn -> app [label="  bootstrap",style=dashed]
+  ssm -> agent [dir=both,label="  session tunnel"]
+  param [label="Parameter Store  ·  live only\n/infermesh/demo/live",fillcolor="#e3eafb"]
+  app -> param [label="  host reads at boot",style=dashed]
+  external [label="Selected AI providers\nLive profile only",fillcolor="#e3eafb"]
+  app -> external [label="  HTTPS"]
+}

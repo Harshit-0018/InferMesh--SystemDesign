@@ -1,0 +1,24 @@
+digraph Redis {
+ graph [label="05    /    REDIS DESIGN     •     Shared, short-lived state",labelloc=t,labeljust=l]
+ request [label="Authenticated tenant\nRequest ID + policy",fillcolor="#12314b",fontcolor=white]
+ window [label="Atomic rate-window operation\nTrim, count, insert and expire",fillcolor="#fde7de"]
+ cache [label="Scoped response cache\nTenant + policy + request digest",fillcolor="#fde7de"]
+ breaker [label="Circuit state\nProvider + configuration version",fillcolor="#fde7de"]
+ ledger [label="PostgreSQL\nReserve attempt units",shape=cylinder,fillcolor="#fff0d5"]
+ upstream [label="Eligible provider\nReturn response",fillcolor="#e3eafb"]
+ ok [label="Client response\nFinalize request",fillcolor="#d9f4ed"]
+ reject [label="429  ·  window full"]
+ alt [label="Try next candidate"]
+ request -> window
+ {rank=same;window;reject}
+ window -> reject
+ window -> cache [label="  admitted"]
+ cache -> breaker [label="  miss or bypass"]
+ {rank=same;breaker;alt}
+ breaker -> alt [label="  open"]
+ breaker -> ledger [label="  closed or probe allowed"]
+ ledger -> upstream [label="  reserved"]
+ upstream -> ok
+ cache -> ok [label="  cache hit",color="#0c896e"]
+ upstream -> cache [label="  eligible result · 60 s TTL",style=dashed,constraint=false]
+}

@@ -1,0 +1,21 @@
+digraph API {
+ graph [label="08    /    HTTP API     •     Authority and handlers",labelloc=t,labeljust=l,rankdir=LR]
+ gateway [label="HTTP server\nserver.js",fillcolor="#12314b",fontcolor=white]
+ public [label="Public",fillcolor="#d9f4ed"]
+ tenant [label="Tenant key",fillcolor="#d9f4ed"]
+ admin [label="Admin token",fillcolor="#fff0d5"]
+ sandbox [label="Simulation\nsandbox tenant",fillcolor="#e3eafb"]
+ gateway -> {public tenant sandbox admin}
+ public -> ui [label="  GET"]
+ ui [label="/  ·  Dashboard\n/health  ·  Process\n/ready  ·  State check"]
+ tenant -> read [label="  GET"]
+ read [label="/v1/models  ·  Routes\n/stats  ·  History and budgets\n/metrics  ·  Status counts"]
+ tenant -> capture [label="  GET"]
+ capture [label="/traffic.svg  ·  Latency\n/failover.svg  ·  Fallback trace"]
+ tenant -> post [label="  POST"]
+ post [label="/v1/chat/completions  ·  JSON or SSE\n/compare  ·  Policy estimates"]
+ admin -> manage [label="  POST"]
+ manage [label="/admin/keys  ·  Issue or revoke"]
+ sandbox -> fault [label="  POST"]
+ fault [label="/fault  ·  Pause or resume"]
+}

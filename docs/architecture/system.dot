@@ -1,0 +1,27 @@
+digraph System {
+  graph [label="01    /    SYSTEM     •     Two gateway replicas with shared state",labelloc=t,labeljust=l]
+  client [label="Dashboard or SDK\nlocalhost:8080", fillcolor="#12314b",fontcolor=white]
+  proxy [label="NGINX ingress\nStreaming proxy · port 80"]
+  client -> proxy [label="  HTTP  /  SSE"]
+  subgraph cluster_gateway {
+    label=""; color="#bfcedb"; style=rounded;
+    east [label="East  ·  :8080\nNode.js worker",fillcolor="#d9f4ed"]
+    west [label="West  ·  :8080\nNode.js worker",fillcolor="#d9f4ed"]
+    {rank=same; east; west}
+  }
+  proxy -> {east west}
+  coord [label="State coordinator  ·  :9090\nAdmission, cache, budgets, health",fillcolor="#d9f4ed"]
+  providers [label="Provider adapters\nAtlas + Birch in Compose\nLive adapters configurable",fillcolor="#e3eafb"]
+  {rank=same; coord; providers}
+  east -> coord
+  west -> coord
+  east -> providers
+  west -> providers
+  db [label="SQLite  ·  WAL\nPersistent volume",shape=cylinder,fillcolor="#fff0d5"]
+  rollup [label="Outbox drain\nDaily usage totals"]
+  coord -> db [label="  atomic writes"]
+  db -> rollup [label="  every 500 ms"]
+  metrics [label="Optional Prometheus\nGET /metrics",fillcolor="#e3eafb"]
+  {rank=same; proxy; metrics}
+  metrics -> proxy [style=dashed,label="  scrape"]
+}
