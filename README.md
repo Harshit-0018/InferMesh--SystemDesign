@@ -1,5 +1,36 @@
 # InferMesh
-Single-host, multi-process inference gateway • v0.1
+A Node.js gateway for text generation with streaming, provider failover and shared tenant budgets. Run it locally without an API key, or connect trusted OpenAI-compatible HTTP endpoints.
+
+## A 60-second demo
+
+Send a prompt, pause Atlas and send again. Click the new request ID to see the failed attempt and the fallback to Birch. Resume Atlas, enable caching, then repeat a request. Compare the replica, latency and routing units on each row. Use Compare to estimate a thousand healthy requests without making any upstream calls.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  Client --> NGINX
+  NGINX --> East[Gateway east]
+  NGINX --> West[Gateway west]
+  East & West --> C[Shared coordinator]
+  C --> DB[(SQLite WAL)]
+  DB --> O[Usage outbox]
+  O --> D[Daily summaries]
+  East & West --> P[Eligible providers]
+  East & West --> E[Optional embeddings]
+```
+
+Default mode runs two workers sharing a database on one host. The [Compose profile](deploy/README.md) runs two gateway services behind NGINX and a dedicated coordinator. The coordinator owns its database exclusively. No SQLite file is mounted across hosts.
+
+| Capability | Verification |
+| --- | --- |
+| Cross-replica quota, cache, budget and failure behavior | Two local gateway processes and one HTTP coordinator |
+| Provider authentication, 429 fallback and SSE | Local upstream HTTP fixture |
+| Semantic matches and tenant boundaries | Controlled vectors from a local embedding fixture |
+| Dashboard | JavaScript syntax checked, browser test included in CI |
+| Compose, Prometheus and Kubernetes | YAML parsed, runtime validation pending |
+| Hosted models and AWS | No paid calls or provisioning |
+
 
 ## Start locally
 Install Node.js 24. From the extracted folder run `npm start` and open http://localhost:8080. No dependencies or credentials are needed in simulation. On Windows you can also double-click start.cmd. Stop with Ctrl+C.
@@ -8,7 +39,7 @@ Install Node.js 24. From the extracted folder run `npm start` and open http://lo
 2. Pause Atlas. Send again with Cache unchecked. Inspect the route through Birch. Three failed attempts open the circuit for 15 seconds. Resume resets it.
 3. Enable Cache and submit twice. The repeat skips upstream work. Switch to second-key and Connect to see a separate tenant. Return to demo-key for fault controls.
 4. Select Stream to see incremental delivery. No retries after response headers.
-5. Run `npm test` and `npm run bench` with ports 18182 and 18183 free. Both launch their own simulation servers.
+5. Run `npm test` and `npm run bench` with ports 18182, 18183 and 18300–18307 free. Both launch their own simulation servers.
 6. Optional Docker build: `docker build -t infermesh .` then `docker run --rm -p 127.0.0.1:8080:8080 infermesh`.
 
 ## Contract
@@ -16,7 +47,7 @@ POST /v1/chat/completions with Authorization: Bearer demo-key and JSON
 ```json
 {"model":"auto","messages":[{"role":"user","content":"Hello"}],"stream":false,"cache":false}
 ```
-Text chat subset only. Choose fast, economy, auto or a configured provider name. GET /v1/models, /stats and /metrics use the same credentials. /health and /ready report process availability only. Demo-only POST /fault accepts name and down. Stats show the latest 100 admitted requests. Rejected credentials and excess requests are excluded.
+Text chat subset only. Choose fast, economy, auto or a configured provider name. GET /v1/models, /stats and /metrics use the same credentials. /health and /ready report liveness and coordinator readiness respectively. Demo-only POST /fault accepts name and down. Stats show the latest 100 admitted requests. Rejected credentials and excess requests are excluded.
 
 ## External inference
 Set environment variables before startup. Use a separate DB path for live traffic. Example for a local OpenAI-compatible server in PowerShell:
@@ -28,13 +59,25 @@ npm start
 ```
 Enter your gateway key in the dashboard. For hosted HTTPS endpoints add keyEnv pointing to the environment variable holding each provider credential. Only configure trusted endpoints approved for the same prompts. Requests may incur charges and failover can duplicate upstream work. Live calls cap output at 512 tokens. No provider credentials belong in Git.
 
-## Design and limits
-Node cluster distributes connections across WORKERS (default 2). SQLite WAL shares provider failure counters, quota reservations and cache entries. BEGIN IMMEDIATE serializes rolling-minute admission (RPM default 120 per tenant). This favours consistency at the expense of write throughput. One host only. A crashed worker can leave pending records. Events expire after seven days. Opt-in cache stores response text locally for 60 seconds and keys by tenant, messages, policy and configuration. Do not cache sensitive prompts. Streaming usage is not tracked.
+## Policies and credentials
 
-Routing ranks configured estimates by ms, price, or ms + 20 × price for auto. Up to three candidates, 30 seconds per attempt. No learned scores or actual billing. Metrics are seven-day gauges. Keep this local. Default demo keys are public. Before public deployment add TLS, managed key storage, tenant administration, budget enforcement, distributed coordination and privacy review.
+- Set RPM on the coordinator (or standalone gateway) for a rolling 60-second limit per tenant. Default 120. Rejected admission returns 429.
+- Set DAILY_UNITS to a JSON object such as `{"sandbox":1000,"studio":200}`. A routing unit is a configured provider weight, not a currency. Each attempt consumes its weight even on failure. Cache hits consume a request slot but zero units. Limits reset at UTC midnight. Omitted tenants have no daily cap.
+- To issue keys, set a private ADMIN_TOKEN and POST to /admin/keys with the admin bearer token and `{"tenant":"team","days":30}`. Save the returned key securely. Only its digest persists. Revoke via the same endpoint with `{"revoke":"returned-digest"}`. Static API_KEYS require a configuration change and restart. Use a separate database for each environment.
+- POST /compare with `{"count":1000}` returns estimates for healthy first choices. Fast ranks by configured milliseconds, economy by weight, auto by milliseconds plus 20 times the weight. A named provider disables fallback.
+- Exact caching requires `"cache":true`. For an optional public FAQ workload, configure EMBED_URL, EMBED_MODEL and optional EMBED_KEY for a trusted embeddings API. Set `"cache":"semantic"` on a single non-streamed user message. The gateway sends text to the embedding service on exact misses. It compares up to 100 recent vectors with a cosine threshold of 0.985. Missing embeddings degrade to exact caching. Evaluate the threshold on your own examples before relying on it. Avoid private, time-sensitive or high-stakes queries.
 
-## Sample benchmark
-Node 24.24.0, two workers, 20 concurrent clients, 500 identical requests per case, initially empty cache, simulated Atlas delay 65 ms. One local run measured 248 requests/s uncached (p95 107.63 ms) and 641 requests/s with caching (p95 115.26 ms). The cached run improved throughput but had a slower tail. These short runs include startup effects and do not predict hosted model performance.
+## Reproducible measurements
 
-## Next milestones
-Move admission and circuit state to Redis, persist accounting in PostgreSQL, test across separate hosts, then add budget reservations, outbox workers, tracing and an evaluated semantic cache. Validate live adapters and container builds separately.
+Two local runs of the coordinator-capable code in standalone mode on Node 24.24.0. Each case sent 500 identical requests across 20 clients to a simulated provider with 65 ms configured delay. Each run started with a new database. The cache case includes cold misses.
+
+| Run | Uncached req/s | Cached req/s | Uncached p95 | Cached p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 175 | 417 | 215.88 ms | 193.98 ms |
+| 2 | 154 | 356 | 229.86 ms | 220.27 ms |
+
+Run `npm run bench` to repeat. Results include local scheduling, HTTP, admission and database overhead. They do not establish sustained capacity, production latency or hosted model performance.
+
+## Engineering notes
+
+See [system design](DESIGN.md) for concurrency guarantees, failure cases and scaling limits. See [operations](deploy/README.md) for local cluster setup and teardown. This is a portfolio implementation. It has no public signup, monetary billing, learned router, multi-region replication or managed cloud deployment.
